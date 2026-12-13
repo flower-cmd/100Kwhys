@@ -1,0 +1,24 @@
+{
+  "name": "100kwhys",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "十萬個為什麼 — 個人百科與知識檢索 PWA，資料與圖片直接儲存於自己的 Google 雲端硬碟",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}
