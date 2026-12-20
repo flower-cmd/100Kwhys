@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Cloud,
+  CornerDownRight,
   Eye,
   Heading3,
   ImagePlus,
@@ -27,10 +28,14 @@ import { generateImageId, generateNoteId, normalizeUrl } from '../utils/ids';
 import { deleteImageBlob, putImageBlob } from '../db/storage';
 import { registerImageBlobUrl, revokeImageObjectUrl } from '../utils/imageUrlCache';
 import { renderMarkdownContent } from '../utils/markdown';
+import { getParentSelectOptions } from '../utils/tree';
 import { NoteImageView } from './NoteImageView';
 
 interface NoteEditorProps {
   initialNote: Note | null;
+  initialParentId?: string;
+  initialDraftTitle?: string;
+  allNotes: Note[];
   defaultCategory: string;
   categories: string[];
   existingTags: string[];
@@ -42,6 +47,9 @@ interface NoteEditorProps {
 
 export const NoteEditor: React.FC<NoteEditorProps> = ({
   initialNote,
+  initialParentId,
+  initialDraftTitle,
+  allNotes,
   defaultCategory,
   categories,
   existingTags,
@@ -50,7 +58,10 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   onCancel,
   onNotify,
 }) => {
-  const [title, setTitle] = useState(initialNote?.title ?? '');
+  const [title, setTitle] = useState(initialNote?.title ?? initialDraftTitle ?? '');
+  const [parentId, setParentId] = useState<string>(
+    initialNote?.parentId ?? initialParentId ?? ''
+  );
   const [category, setCategory] = useState(
     initialNote?.category || defaultCategory || categories[0] || '自然科學'
   );
@@ -71,7 +82,6 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Track newly added local image IDs (clean up if user cancels) & removed original images
   const newlyAddedImageIdsRef = useRef<Set<string>>(new Set());
   const removedImagesRef = useRef<NoteImage[]>([]);
   const savedRef = useRef(false);
@@ -79,7 +89,15 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Auto-switch status from pending -> solved? No, keep manual user control so nothing surprises them.
+  const parentOptions = useMemo(
+    () => getParentSelectOptions(allNotes, initialNote?.id),
+    [allNotes, initialNote?.id]
+  );
+
+  const selectedParent = useMemo(
+    () => (parentId ? allNotes.find((n) => n.id === parentId) ?? null : null),
+    [allNotes, parentId]
+  );
 
   // Clean up newly uploaded IndexedDB blobs if user discards the editor without saving
   useEffect(() => {
@@ -204,6 +222,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
       const noteToSave: Note = {
         id: initialNote?.id || generateNoteId(),
+        parentId: parentId || undefined,
         title: cleanTitle,
         category: category || categories[0] || '自然科學',
         tags: finalTags,
@@ -213,11 +232,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         sources: finalSources,
         createdAt: initialNote?.createdAt ?? now,
         updatedAt: now,
-        // Editing or creating clears isSample so it becomes a real user note
         isSample: undefined,
       };
 
-      // Delete removed image blobs locally and collect their Drive IDs for trash cleanup
       const removedDriveIds: string[] = [];
       for (const removed of removedImagesRef.current) {
         await deleteImageBlob(removed.id);
@@ -240,6 +257,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     initialNote,
     onNotify,
     onSave,
+    parentId,
     sourceLabel,
     sourceUrl,
     sources,
@@ -438,14 +456,54 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
       </div>
 
       <div className="editor-container">
+        {selectedParent && (
+          <div className="editor-parent-banner">
+            <CornerDownRight size={15} />
+            <span>
+              副主題所屬於：<strong>{selectedParent.title}</strong>
+            </span>
+          </div>
+        )}
+
         <input
           type="text"
           className="editor-title-input"
-          placeholder="輸入你的問題，例如：天空為什麼是藍色的？"
+          placeholder={
+            selectedParent
+              ? `輸入接續「${selectedParent.title}」的副主題問題...`
+              : '輸入你的問題，例如：天空為什麼是藍色的？'
+          }
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           autoFocus={!initialNote}
         />
+
+        {/* Parent Topic Picker (allows attaching/nesting under any topic or making top-level) */}
+        <div className="form-field">
+          <label className="field-label" htmlFor="note-parent-select">
+            所屬上層主題（選填，可作為延伸副主題收納在該主題下方）
+          </label>
+          <select
+            id="note-parent-select"
+            className="input-control"
+            value={parentId}
+            onChange={(e) => {
+              const nextParentId = e.target.value;
+              setParentId(nextParentId);
+              if (nextParentId && !initialNote) {
+                const targetParent = allNotes.find((n) => n.id === nextParentId);
+                if (targetParent) setCategory(targetParent.category);
+              }
+            }}
+          >
+            <option value="">（無 — 設為頂層主題）</option>
+            {parentOptions.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="editor-meta-grid">
           <div className="form-field">

@@ -5,6 +5,10 @@
 
 ## 核心特色
 
+- **VS Code 檔案樹風格的主題／副主題階層**：
+  - 可在任何主題下方像 VS Code 建立檔案一樣，點一下「`+ 副主題`」直接展開輸入列新增延伸追問（支援多層巢狀）
+  - 支援點擊 `▾` / `▸` 單獨展開收合、頂部一鍵「全部展開／全部收合」，以及閱讀頁內的麵包屑路徑與延伸副主題清單
+  - 刪除上層主題時會自動將副主題安全移至上一層，不會遺失資料
 - **雙狀態記錄模式（已解開 / 待查清單）**：列表上方可直接輸入標題按 Enter，快速將靈感加入「待查清單」，之後有空再補齊答案、圖片與來源連結並切換為「已解開」。
 - **極速全文搜尋與多維度分類**：
   - 單選主分類（可自訂新增、重新命名、刪除）與複選跨領域 `#標籤`
@@ -46,4 +50,11 @@ npm run dev
      - GitHub Pages：`https://你的帳號.github.io`
 5. 複製產生的 **用戶端 ID**（`xxx.apps.googleusercontent.com`），貼到 App 右下角「設定 → Google 雲端硬碟」欄位中，按 **連結並同步 Google 雲端硬碟** 即可！
 
-> 你也可以將專案推送到 GitHub 並在 Settings → Pages 選擇 **GitHub Actions**，本專案已內建 `.github/workflows/deploy.yml`，可免費自動部署，讓手機與電腦隨時透過網址存取並同步至同一份 Google 雲端硬碟資料夾。
+## 部署到 GitHub Pages（重要：避免出現全白畫面）
+
+因為本專案使用 Vite + React + TypeScript，必須經過編譯打包（`dist/`）才能在瀏覽器執行：
+
+1. 將程式碼推送至 GitHub 的 `main` 分支。
+2. 前往 GitHub 專案的 **Settings → Pages**。
+3. 在 **Build and deployment → Source** 的下拉選單，務必選擇 **GitHub Actions**（**不要**選 `Deploy from a branch`，否則會直接顯示未編譯的 `index.html` 導致全白畫面）。
+4. 切換為 **GitHub Actions** 後，前往 **Actions** 分頁點選 **Deploy 100Kwhys PWA to GitHub Pages → Run workflow**（或再 push 一次程式碼），約 30 秒完成部署後即可在電腦與手機正常開啟！

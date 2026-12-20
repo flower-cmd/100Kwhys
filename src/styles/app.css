@@ -756,24 +756,81 @@ code {
   max-width: 112px;
 }
 
-/* ---------- Note Cards ---------- */
-.note-cards {
+/* ---------- Note Cards & VS Code-Style Topic Tree ---------- */
+.note-cards,
+.note-tree-list {
   display: flex;
   flex-direction: column;
   gap: 11px;
 }
 
+.tree-node {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  margin-left: 18px;
+  padding-left: 16px;
+  border-left: 2px solid var(--border-strong);
+  transition: border-color 0.15s ease;
+}
+
+.tree-children:hover {
+  border-left-color: var(--accent);
+}
+
+.tree-children-capped {
+  margin-left: 8px;
+  padding-left: 12px;
+}
+
+.tree-chevron-btn {
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tree-chevron-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
 .note-card {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px;
+  gap: 12px;
+  padding: 15px 17px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--bg-surface);
   cursor: pointer;
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.note-card.is-subtopic {
+  padding: 12px 15px;
+  background: var(--bg-surface);
+}
+
+.note-card.is-context-parent {
+  border-style: dashed;
+  opacity: 0.85;
 }
 
 .note-card:hover {
@@ -805,12 +862,132 @@ code {
   gap: 10px;
 }
 
+.note-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.subtopic-arrow-icon {
+  color: var(--text-muted);
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.note-card-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.subtopic-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.note-card:hover .subtopic-add-btn,
+.subtopic-add-btn:focus-visible {
+  opacity: 1;
+}
+
+.subtopic-add-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.subtopic-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.subtopic-count-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.context-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
 .note-card-title {
   margin: 0;
   font-size: 16.5px;
   font-weight: 650;
   line-height: 1.4;
   color: var(--text-primary);
+}
+
+.note-card.is-subtopic .note-card-title {
+  font-size: 15.2px;
+}
+
+/* Inline VS Code-style Subtopic Creator */
+.inline-subtopic-creator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--accent);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.inline-creator-icon {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.inline-creator-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+}
+
+.inline-creator-input::placeholder {
+  color: var(--text-muted);
+}
+
+.inline-creator-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .status-badge {
@@ -1016,6 +1193,169 @@ code {
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 24px;
+}
+
+.reader-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.breadcrumb-link {
+  border: none;
+  background: transparent;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--accent-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.breadcrumb-link:hover {
+  background: var(--accent-soft);
+  text-decoration: underline;
+}
+
+.breadcrumb-sep {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.breadcrumb-current {
+  color: var(--text-muted);
+}
+
+/* Reader VS Code-style Sub-topics Section */
+.reader-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reader-sub-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.reader-sub-toggle:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.reader-sub-body {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reader-sub-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reader-sub-nested {
+  margin-top: 6px;
+  margin-left: 12px;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--border-strong);
+}
+
+.reader-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reader-sub-chevron,
+.reader-sub-leaf {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.reader-sub-chevron {
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.reader-sub-chevron:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.reader-sub-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.reader-sub-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.reader-sub-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-sub-empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.editor-parent-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13.5px;
 }
 
 .reader-badges {
@@ -2281,8 +2621,29 @@ code {
   }
 
   .note-card {
-    padding: 14px;
-    gap: 12px;
+    padding: 13px;
+    gap: 10px;
+  }
+
+  .tree-children {
+    margin-left: 10px;
+    padding-left: 11px;
+  }
+
+  .subtopic-add-btn {
+    opacity: 1;
+  }
+
+  .inline-subtopic-creator {
+    flex-wrap: wrap;
+  }
+
+  .inline-creator-input {
+    flex-basis: calc(100% - 26px);
+  }
+
+  .inline-creator-actions {
+    margin-left: auto;
   }
 
   .note-card-thumb-wrap {

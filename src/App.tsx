@@ -78,6 +78,8 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [newSubtopicParentId, setNewSubtopicParentId] = useState<string | undefined>(undefined);
+  const [newSubtopicDraftTitle, setNewSubtopicDraftTitle] = useState<string | undefined>(undefined);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('drive');
@@ -429,6 +431,8 @@ export const App: React.FC = () => {
 
       setActiveNoteId(savedNote.id);
       setEditingNote(null);
+      setNewSubtopicParentId(undefined);
+      setNewSubtopicDraftTitle(undefined);
       setViewMode('read');
       notify('已儲存筆記', 'success');
       scheduleAutoSync();
@@ -454,6 +458,30 @@ export const App: React.FC = () => {
       await putNote(note);
       setNotes((prev) => [note, ...prev]);
       notify('已加入待查清單', 'success');
+      scheduleAutoSync();
+    },
+    [categories, notify, scheduleAutoSync]
+  );
+
+  const handleQuickAddSubtopic = useCallback(
+    async (parentNote: Note, title: string) => {
+      const now = Date.now();
+      const subNote: Note = {
+        id: generateNoteId(),
+        parentId: parentNote.id,
+        title,
+        category: parentNote.category || categories[0] || DEFAULT_CATEGORIES[0],
+        tags: [],
+        status: 'pending',
+        content: '',
+        images: [],
+        sources: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      await putNote(subNote);
+      setNotes((prev) => [subNote, ...prev]);
+      notify(`已在「${parentNote.title}」下新增副主題`, 'success');
       scheduleAutoSync();
     },
     [categories, notify, scheduleAutoSync]
@@ -485,7 +513,23 @@ export const App: React.FC = () => {
 
   const handleDeleteNote = useCallback(
     async (note: Note) => {
-      await deleteNoteFromStore(note.id);
+      const now = Date.now();
+      // Safely promote direct sub-topics up one level so deleting a parent never loses them
+      const childrenToPromote = notes.filter((n) => n.parentId === note.id);
+      const remainingNotes = notes
+        .filter((n) => n.id !== note.id)
+        .map((n) =>
+          n.parentId === note.id
+            ? { ...n, parentId: note.parentId, updatedAt: now }
+            : n
+        );
+
+      if (childrenToPromote.length > 0) {
+        await replaceAllNotes(remainingNotes);
+      } else {
+        await deleteNoteFromStore(note.id);
+      }
+
       const driveFileIds: string[] = [];
       const imageIds: string[] = [];
 
@@ -500,7 +544,7 @@ export const App: React.FC = () => {
         ...deletedNotes.filter((d) => d.id !== note.id),
         {
           id: note.id,
-          deletedAt: Date.now(),
+          deletedAt: now,
           imageIds: imageIds.length > 0 ? imageIds : undefined,
           driveFileIds: driveFileIds.length > 0 ? driveFileIds : undefined,
         },
@@ -508,13 +552,18 @@ export const App: React.FC = () => {
 
       setDeletedNotes(nextDeleted);
       await saveDeletedNotes(nextDeleted);
-      setNotes((prev) => prev.filter((n) => n.id !== note.id));
+      setNotes(remainingNotes);
       setActiveNoteId(null);
       setViewMode('list');
-      notify('已刪除筆記', 'info');
+      notify(
+        childrenToPromote.length > 0
+          ? `已刪除筆記（${childrenToPromote.length} 個副主題已保留並移至上一層）`
+          : '已刪除筆記',
+        'info'
+      );
       scheduleAutoSync();
     },
-    [deletedNotes, notify, scheduleAutoSync]
+    [deletedNotes, notes, notify, scheduleAutoSync]
   );
 
   const handleClearSampleNotes = useCallback(async () => {
@@ -614,12 +663,23 @@ export const App: React.FC = () => {
 
   const openCreateEditor = () => {
     setEditingNote(null);
+    setNewSubtopicParentId(undefined);
+    setNewSubtopicDraftTitle(undefined);
+    setViewMode('edit');
+  };
+
+  const openCreateSubtopicInEditor = (parentNote: Note, draftTitle?: string) => {
+    setEditingNote(null);
+    setNewSubtopicParentId(parentNote.id);
+    setNewSubtopicDraftTitle(draftTitle || undefined);
     setViewMode('edit');
   };
 
   const openEditForActive = () => {
     if (!activeNote) return;
     setEditingNote(activeNote);
+    setNewSubtopicParentId(undefined);
+    setNewSubtopicDraftTitle(undefined);
     setViewMode('edit');
   };
 
@@ -642,10 +702,15 @@ export const App: React.FC = () => {
     }
   };
 
-  const defaultEditorCategory =
-    filterScope.type === 'category'
+  const defaultEditorCategory = (() => {
+    if (newSubtopicParentId) {
+      const parent = notes.find((n) => n.id === newSubtopicParentId);
+      if (parent?.category) return parent.category;
+    }
+    return filterScope.type === 'category'
       ? filterScope.category
       : categories[0] || DEFAULT_CATEGORIES[0];
+  })();
 
   if (loading) {
     return (
@@ -708,6 +773,7 @@ export const App: React.FC = () => {
         <main className="main-content">
           {viewMode === 'list' && (
             <NoteList
+              allNotes={notes}
               notes={filteredNotes}
               categories={categories}
               filterScope={filterScope}
@@ -722,6 +788,8 @@ export const App: React.FC = () => {
               }}
               onCreateNew={openCreateEditor}
               onQuickAddPending={handleQuickAddPending}
+              onQuickAddSubtopic={handleQuickAddSubtopic}
+              onCreateSubtopicInEditor={openCreateSubtopicInEditor}
               onTagClick={handleTagToggle}
               onClearTag={() => setSelectedTag(null)}
               onClearAllFilters={() => {
@@ -734,12 +802,21 @@ export const App: React.FC = () => {
 
           {viewMode === 'read' && activeNote && (
             <NoteReader
+              key={activeNote.id}
               note={activeNote}
+              allNotes={notes}
               searchQuery={searchQuery}
               onBack={() => setViewMode('list')}
+              onSelectNote={(id) => {
+                setActiveNoteId(id);
+                setViewMode('read');
+                window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+              }}
               onEdit={openEditForActive}
               onDelete={handleDeleteNote}
               onToggleStatus={handleToggleStatus}
+              onQuickAddSubtopic={handleQuickAddSubtopic}
+              onCreateSubtopicInEditor={openCreateSubtopicInEditor}
               onCategoryClick={(cat) => {
                 setFilterScope({ type: 'category', category: cat });
                 setViewMode('list');
@@ -753,7 +830,11 @@ export const App: React.FC = () => {
 
           {viewMode === 'edit' && (
             <NoteEditor
+              key={editingNote?.id ?? `new-${newSubtopicParentId ?? 'root'}`}
               initialNote={editingNote}
+              initialParentId={newSubtopicParentId}
+              initialDraftTitle={newSubtopicDraftTitle}
+              allNotes={notes}
               defaultCategory={defaultEditorCategory}
               categories={categories}
               existingTags={tagCounts.map((t) => t.tag)}
@@ -761,6 +842,8 @@ export const App: React.FC = () => {
               onSave={handleSaveNote}
               onCancel={() => {
                 setEditingNote(null);
+                setNewSubtopicParentId(undefined);
+                setNewSubtopicDraftTitle(undefined);
                 setViewMode(activeNote ? 'read' : 'list');
               }}
               onNotify={notify}

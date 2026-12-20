@@ -19,6 +19,7 @@ export interface NoteSource {
 
 export interface Note {
   id: string;
+  parentId?: string; // 所屬上層主題 ID（省略則為頂層主題）
   title: string;
   category: string;
   tags: string[];

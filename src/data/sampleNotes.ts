@@ -44,6 +44,32 @@ export const SAMPLE_NOTES: Note[] = [
     isSample: true,
   },
   {
+    id: 'why_sample_sunset_red',
+    parentId: 'why_sample_sky_blue',
+    title: '延伸問題：那為什麼夕陽和晚霞反而是橘紅色的？',
+    category: '自然科學',
+    tags: ['光學', '大氣層', '瑞利散射'],
+    status: 'solved',
+    content: [
+      '既然白天的天空是因為藍光被散射而呈藍色，那傍晚的夕陽為什麼變成橘紅色呢？',
+      '',
+      '### 關鍵差異：陽光穿過大氣層的路徑變長了',
+      '- 黃昏時太陽位置貼近地平線，陽光必須**斜射穿過比正午厚上數倍的大氣層**。',
+      '- 波長較短的藍光與紫光在抵達我們眼睛之前，就已經在漫長的途中幾乎全部被散射掉了。',
+      '- 最後能一路穿透厚重空氣、直達我們視線的光，只剩下**波長較長的紅光、橙光與黃光**，因此夕陽與周圍雲層就被染成溫暖的橘紅色。',
+    ].join('\n'),
+    images: [],
+    sources: [
+      {
+        label: '維基百科：瑞利散射',
+        url: 'https://zh.wikipedia.org/wiki/瑞利散射',
+      },
+    ],
+    createdAt: now - 2 * day + 2 * hour,
+    updatedAt: now - 2 * day + 2 * hour,
+    isSample: true,
+  },
+  {
     id: 'why_sample_hyakki_yagyo',
     title: '日本「百鬼夜行」的由來是什麼？',
     category: '日本怪談',

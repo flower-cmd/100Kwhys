@@ -139,8 +139,14 @@ export function normalizeNote(raw: Partial<Note>): Note {
       )
     : [];
 
+  const cleanParentId =
+    typeof raw.parentId === 'string' && raw.parentId.trim() && raw.parentId !== raw.id
+      ? raw.parentId.trim()
+      : undefined;
+
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : `why_${now}`,
+    parentId: cleanParentId,
     title: typeof raw.title === 'string' ? raw.title.trim() : '未命名問題',
     category: typeof raw.category === 'string' && raw.category.trim() ? raw.category.trim() : DEFAULT_CATEGORIES[0],
     tags,
